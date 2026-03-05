@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>BagudoConcepts Report Hub System</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+margin:0;
+font-family:Segoe UI;
+background:#0f172a;
+color:white;
+}
+#loginPage{
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+.loginBox{
+background:#1e293b;
+padding:40px;
+border-radius:10px;
+width:320px;
+box-shadow:0 0 20px cyan;
+}
+input,select{
+width:100%;
+padding:10px;
+margin-top:10px;
+border:none;
+border-radius:5px;
+background:#020617;
+color:white;
+}
+button{
+margin-top:10px;
+padding:10px;
+width:100%;
+background:cyan;
+border:none;
+font-weight:bold;
+cursor:pointer;
+}
+#system{display:none;}
+.sidebar{
+width:230px;
+background:#020617;
+position:fixed;
+height:100%;
+padding-top:25px;
+}
+.sidebar h2{text-align:center;color:cyan;}
+.sidebar a{display:block;padding:14px;color:white;text-decoration:none;cursor:pointer;}
+.sidebar a:hover{background:cyan;color:black;}
+.main{margin-left:230px;padding:30px;}
+.cards{display:flex;gap:20px;margin-bottom:20px;}
+.card{flex:1;background:#1e293b;padding:20px;border-radius:10px;text-align:center;}
+table{width:100%;border-collapse:collapse;background:#1e293b;}
+th,td{padding:10px;text-align:center;border-bottom:1px solid #334155;}
+th{background:#020617;}
+.price-low{color:red;}
+.price-mid{color:yellow;}
+.price-high{color:lime;}
+.red-row{background:#600000;}
+.edit{background:orange;border:none;padding:5px 10px;cursor:pointer;}
+.delete{background:red;color:white;border:none;padding:5px 10px;cursor:pointer;}
+.profileBox{background:#1e293b;padding:20px;border-radius:10px;width:330px;}
+</style>
+</head>
+
+<body>
+
+<div id="loginPage">
+<div class="loginBox">
+<h2>BagudoConcepts RH Login</h2>
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</div>
+</div>
+
+<div id="system">
+<div class="sidebar">
+<h2>REPORT HUB</h2>
+<a onclick="showSection('dashboard')">Dashboard</a>
+<a onclick="showSection('reports')">Reports</a>
+<a onclick="showSection('expenses')">Expenses</a>
+<a onclick="showSection('profile')">Profile</a>
+<a onclick="shareDailyReport()">Share Daily</a>
+<a onclick="logout()">Logout</a>
+</div>
+
+<div class="main">
+
+<div id="dashboard">
+<h1>Ultimate Dashboard</h1>
+<div class="cards">
+<div class="card">
+<h3>Total Reports</h3>
+<p id="totalReports">0</p>
+</div>
+
+<div class="card">
+<h3>Total Income</h3>
+<p id="totalIncome">₦0</p>
+</div>
+
+<div class="card">
+<h3>Total Expenses</h3>
+<p id="totalExpenses">₦0</p>
+</div>
+
+<div class="card">
+<h3>Net Profit</h3>
+<p id="profit">₦0</p>
+</div>
+</div>
+
+<canvas id="incomeChart"></canvas>
+</div>
+
+<div id="reports" style="display:none">
+
+<h2>Reports</h2>
+
+<form id="formReport">
+<select id="service">
+<option>NIN</option>
+<option>BVN</option>
+<option>Others</option>
+</select>
+
+<input id="description" placeholder="Service Description">
+<input id="quality" placeholder="Quality">
+<input id="price" type="number" placeholder="Price">
+
+<button>Add Report</button>
+</form>
+
+<input id="reportFilter" placeholder="Search reports..." onkeyup="loadReports()">
+
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Description</th>
+<th>Quality</th>
+<th>Price</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="reportTable"></tbody>
+</table>
+
+</div>
+
+<div id="expenses" style="display:none">
+
+<h2>Expenses</h2>
+
+<form id="formExpense">
+
+<input id="expNote" placeholder="Expense Note">
+<input id="expAmount" type="number" placeholder="Amount">
+
+<button>Add Expense</button>
+
+</form>
+
+<table>
+
+<thead>
+<tr>
+<th>Note</th>
+<th>Amount</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="expenseTable"></tbody>
+
+</table>
+
+</div>
+
+<div id="profile" style="display:none">
+
+<h2>Profile Settings</h2>
+
+<div class="profileBox">
+
+<input id="newUser" placeholder="New Username">
+<input id="newPass" placeholder="New Password">
+
+<button onclick="updateProfile()">Update Profile</button>
+
+</div>
+
+</div>
+
+</div>
+</div>
+
+<script>
+
+let reports = JSON.parse(localStorage.getItem("reports")) || [];
+let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+
+let profile = JSON.parse(localStorage.getItem("profile")) || {
+username:"Concepts",
+password:"Bagudo1"
+};
+
+localStorage.setItem("profile",JSON.stringify(profile));
+
+function login(){
+
+let u=document.getElementById("username").value;
+let p=document.getElementById("password").value;
+
+if(u===profile.username && p===profile.password){
+
+document.getElementById("loginPage").style.display="none";
+document.getElementById("system").style.display="block";
+
+loadDashboard();
+
+}else{
+alert("Invalid Login");
+}
+
+}
+
+function showSection(id){
+
+document.querySelectorAll(".main > div").forEach(d=>d.style.display="none");
+
+document.getElementById(id).style.display="block";
+
+if(id==="reports")loadReports();
+if(id==="expenses")loadExpenses();
+if(id==="dashboard")loadDashboard();
+
+}
+
+document.getElementById("formReport").addEventListener("submit",function(e){
+
+e.preventDefault();
+
+let report={
+
+service:service.value,
+description:description.value,
+quality:quality.value,
+price:parseInt(price.value)
+
+};
+
+reports.push(report);
+
+localStorage.setItem("reports",JSON.stringify(reports));
+
+this.reset();
+
+loadReports();
+
+});
+
+function loadReports(){
+
+let filter=document.getElementById("reportFilter").value.toLowerCase();
+
+let rows="";
+let income=0;
+
+reports.forEach((r,i)=>{
+
+if(r.service.toLowerCase().includes(filter)||
+r.description.toLowerCase().includes(filter)){
+
+let priceClass=r.price<1500?"price-low":r.price<5000?"price-mid":"price-high";
+
+income+=r.price;
+
+rows+=`
+<tr>
+<td>${r.service}</td>
+<td>${r.description}</td>
+<td>${r.quality}</td>
+<td class="${priceClass}">₦${r.price}</td>
+<td><button class="delete" onclick="deleteReport(${i})">Delete</button></td>
+</tr>
+`;
+
+}
+
+});
+
+reportTable.innerHTML=rows;
+
+totalReports.innerText=reports.length;
+
+totalIncome.innerText="₦"+income;
+
+updateChart();
+
+}
+
+function deleteReport(i){
+
+reports.splice(i,1);
+
+localStorage.setItem("reports",JSON.stringify(reports));
+
+loadReports();
+
+}
+
+document.getElementById("formExpense").addEventListener("submit",function(e){
+
+e.preventDefault();
+
+let exp={
+
+note:expNote.value,
+amount:parseInt(expAmount.value)
+
+};
+
+expenses.push(exp);
+
+localStorage.setItem("expenses",JSON.stringify(expenses));
+
+this.reset();
+
+loadExpenses();
+
+});
+
+function loadExpenses(){
+
+let rows="";
+let total=0;
+
+expenses.forEach((e,i)=>{
+
+rows+=`
+<tr>
+<td>${e.note}</td>
+<td>₦${e.amount}</td>
+<td><button class="delete" onclick="deleteExpense(${i})">Delete</button></td>
+</tr>
+`;
+
+total+=e.amount;
+
+});
+
+expenseTable.innerHTML=rows;
+
+totalExpenses.innerText="₦"+total;
+
+loadDashboard();
+
+}
+
+function deleteExpense(i){
+
+expenses.splice(i,1);
+
+localStorage.setItem("expenses",JSON.stringify(expenses));
+
+loadExpenses();
+
+}
+
+function updateProfile(){
+
+profile={
+
+username:newUser.value,
+password:newPass.value
+
+};
+
+localStorage.setItem("profile",JSON.stringify(profile));
+
+alert("Profile Updated");
+
+}
+
+function loadDashboard(){
+
+let income=reports.reduce((a,b)=>a+b.price,0);
+
+let exp=expenses.reduce((a,b)=>a+b.amount,0);
+
+profit.innerText="₦"+(income-exp);
+
+updateChart();
+
+}
+
+function shareDailyReport(){
+
+let text="BagudoConcepts Daily Report:\n\n";
+
+reports.forEach(r=>{
+
+text+=`${r.service} | ${r.description} | ${r.quality} | ₦${r.price}\n`;
+
+});
+
+navigator.clipboard.writeText(text);
+
+alert("Daily report copied");
+
+}
+
+let chart;
+
+function updateChart(){
+
+let labels=reports.map(r=>r.service);
+
+let data=reports.map(r=>r.price);
+
+if(chart)chart.destroy();
+
+chart=new Chart(document.getElementById("incomeChart"),{
+
+type:'bar',
+
+data:{
+labels:labels,
+datasets:[{
+label:'Income',
+data:data,
+backgroundColor:'cyan'
+}]
+}
+
+});
+
+}
+
+function logout(){
+
+location.reload();
+
+}
+
+</script>
+
+</body>
+</html>
